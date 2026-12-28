@@ -19,6 +19,7 @@ Contributors:
 
   * 0xflotus
   * Abirami P
+  * Adam Beneš
   * Adam Chainz
   * Aljosha Papsch
   * Allrob

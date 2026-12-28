@@ -1,5 +1,5 @@
 import re
-from typing import IO, Generator
+from collections.abc import Generator, Iterable
 
 import sqlglot
 from sqlglot.tokens import TokenType
@@ -61,7 +61,7 @@ def _ends_with_custom_delimiter(statement: str, delimiter: str) -> bool:
     return bool(tokens) and tokens[-1].token_type == TokenType.SEMICOLON and tokens[-1].start == len(body)
 
 
-def statements_from_filehandle(file_h: IO) -> Generator[tuple[str, int], None, None]:
+def statements_from_filehandle(file_h: Iterable[str]) -> Generator[tuple[str, int], None, None]:
     statements = ''
     line_counter = 0
     batch_counter = 0
