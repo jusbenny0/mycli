@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator
 import os
 import sys
 import time
@@ -30,6 +31,14 @@ def batch_file_encoding(batch_path: str) -> str | None:
     # Leave standard input to click, which picks the console encoding.
     # utf-8-sig drops a leading byte order mark, as the vendor client does.
     return None if batch_path == '-' else 'utf-8-sig'
+
+
+def _without_initial_bom(stream: Iterable[str]) -> Iterator[str]:
+    lines = iter(stream)
+    first_line = next(lines, None)
+    if first_line is not None:
+        yield first_line.removeprefix('\ufeff')
+    yield from lines
 
 
 def replay_checkpoint_file(
@@ -222,7 +231,8 @@ def main_batch_without_progress_bar(mycli: 'MyCli', cli_args: 'CliArgs') -> int:
         click.secho(f'Error replaying --checkpoint file: {name}: {e}', err=True, fg='red')
         return 1
     try:
-        for statement, counter in statements_from_filehandle(batch_h):
+        lines = _without_initial_bom(batch_h) if cli_args.batch == '-' else batch_h
+        for statement, counter in statements_from_filehandle(lines):
             if counter < completed_statement_count:
                 continue
             dispatch_batch_statements(mycli, cli_args, statement, counter)
@@ -236,7 +246,7 @@ def main_batch_without_progress_bar(mycli: 'MyCli', cli_args: 'CliArgs') -> int:
 
 def main_batch_from_stdin(mycli: 'MyCli', cli_args: 'CliArgs') -> int:
     try:
-        for statement, counter in statements_from_filehandle(sys.stdin):
+        for statement, counter in statements_from_filehandle(_without_initial_bom(sys.stdin)):
             dispatch_batch_statements(mycli, cli_args, statement, counter)
     except (ValueError, StopIteration, IOError, OSError, pymysql.err.Error) as e:
         click.secho(str(e), err=True, fg='red')

@@ -914,6 +914,28 @@ def test_click_batch_file_modes(monkeypatch, contents: str, extra_args: list[str
         assert DummyProgressBar.calls == expected_progress
 
 
+@pytest.mark.parametrize('args', [[], ['--batch', '-']], ids=['redirected-stdin', 'explicit-stdin'])
+@pytest.mark.parametrize(
+    ('contents', 'expected_queries'),
+    [
+        ("\ufeffselect 1;\n\ufeffselect 'a\ufeffb';\n", ['select 1;', "\ufeffselect 'a\ufeffb';"]),
+        ('\ufeffDELIMITER //\nselect 1//\nselect 2//\n', ['select 1', 'select 2']),
+        ('\ufeff\ufeffselect 1;\n', ['\ufeffselect 1;']),
+    ],
+    ids=['leading-bom', 'leading-delimiter', 'double-bom'],
+)
+def test_click_batch_stdin_ignores_only_initial_bom(
+    monkeypatch: pytest.MonkeyPatch, args: list[str], contents: str, expected_queries: list[str]
+) -> None:
+    mycli_main, _, mock_mycli = noninteractive_mock_mycli(monkeypatch)
+    runner = CliRunner()
+
+    result = runner.invoke(mycli_main.click_entrypoint, args=args, input=contents)
+
+    assert result.exit_code == 0
+    assert mock_mycli.ran_queries == expected_queries
+
+
 def test_click_batch_file_skips_checkpoint_prefix(monkeypatch, tmp_path: Path) -> None:
     mycli_main, _mycli_main_batch, MockMyCli = noninteractive_mock_mycli(monkeypatch)
     runner = CliRunner()

@@ -4,6 +4,7 @@ Upcoming (TBD)
 Bug Fixes
 --------
 * Name the first bad line of a config file with several, instead of "line None".
+* Ignore a leading UTF-8 byte order mark in SQL read from standard input.
 
 
 v2.36.0 (2026/12/28)
