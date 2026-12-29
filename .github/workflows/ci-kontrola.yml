@@ -1,0 +1,20 @@
+name: ci-kontrola
+on: push
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --extra dev,llm,dataframe -p ${{ matrix.python-version }}
+      - run: uv run pytest -q mycli_test/pytests
+      - if: always()
+        run: uv run ruff check && uv run ruff format --diff
+      - if: always()
+        run: uv run mypy --install-types --non-interactive .
